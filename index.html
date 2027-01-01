@@ -78,9 +78,49 @@ footer a{color:var(--ink)}
 <script>
 {
 const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
-const QUEUE=60; // songs handed to the TV or speaker at once; it then repeats them by itself
+const QUEUE=40; // songs handed to the TV or speaker at once; it then repeats them by itself
+// Songs that play straight away while the full list (several MB) downloads from archive.org.
+// Each is [archive.org item, file, title, artist].
+const STARTERS=[
+["soundsfromtherainbow2000-2025","7. Mexico 2005/04 Takuya - Kalimba De Suenos.mp3","Kalimba de Suenos","Takuya"],
+["soundsfromtherainbow2000-2025","7. Mexico 2005/05 John - Kora De La Noche.mp3","Kora De La Noche","John"],
+["soundsfromtherainbow2000-2025","7. Mexico 2005/06 Magdalena - Havah Nagilah.mp3","Havah Nagilah","Magdalena"],
+["soundsfromtherainbow2000-2025","7. Mexico 2005/08 Macuili Ikal - Tambores.mp3","Tambores","Macuili Ikal"],
+["soundsfromtherainbow2000-2025","7. Mexico 2005/12 Magdalena - Violin y Guitara.mp3","Violin y Guitara","Magdalena"],
+["soundsfromtherainbow2000-2025","7. Mexico 2005/13 Luix - Un Lugar Sagrado.mp3","Un Lugar Sagrado","Luix"],
+["soundsfromtherainbow2000-2025","7. Mexico 2005/16 John - Mas Kora.mp3","Mas Kora","John"],
+["soundsfromtherainbow2000-2025","1. Montana 2000/Comp 1/03 Rich - Jah Jah.mp3","Jah Jah","Rich"],
+["soundsfromtherainbow2000-2025","17. Washington 2011/CD 1/02 The Glorious Darlings - Bury Me Under The Weeping Willow Tree.mp3","Bury Me Under The Weeping Willow Tree","The Glorious Darlings"],
+["soundsfromtherainbow2000-2025","17. Washington 2011/CD 1/32 Samantha - Found A Way To Talk To You.mp3","Found A Way To Talk To You","Samantha"],
+["soundsfromtherainbow2000-2025","17. Washington 2011/CD 2/18 Boley - Color Me Bad.mp3","Color Me Bad","Boley"],
+["soundsfromtherainbow2000-2025","17. Washington 2011/CD 2/28 Cyphertrain - Bring Back The Boogie.mp3","Bring Back The Boogie","Cyphertrain"],
+["soundsfromtherainbow2000-2025","17. Washington 2011/Extras/04 Bismark - Love Train.mp3","Love Train","Bismark"],
+["soundsfromtherainbow2000-2025","18. Tennessee 2012/09. Nathan & Shine - Lost My Voice.mp3","Lost My Voice","Nathan & Shine"],
+["soundsfromtherainbow2000-2025","18. Tennessee 2012/23. Charmaine - Amazing Grace.mp3","Amazing Grace","Charmaine"],
+["soundsfromtherainbow2000-2025","18. Tennessee 2012/19. Bismark - Chaos.mp3","Chaos","Bismark"],
+["soundsfromtherainbow2000-2025","18. Tennessee 2012/14. Flint - Open Your Eye.mp3","Open Your Eye","Flint"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 Panama/03.Fantuzzi-EstoyLoco1.mp3","Estoy Loco","Fantuzzi"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 Panama/05.FantuzziYOlimpio-QueRico.mp3","Que Rico","Fantuzzi y Olimpo"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 Panama/07.Gaby-DeLuz.mp3","De Luz","Gaby"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 Panama/12.Pedalus-Carnavalito.mp3","Carnavalito","Pedaluz"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 Panama/16.Pedalus-Viento.mp3","Viento","Pedaluz"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 West Virginia/03.AlexaTom-MoreThanAnything.mp3","More Than Everything","Alexa & Tom"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 West Virginia/04.Billy-RainbowSong.mp3","Rainbow Song","Billy"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 West Virginia/09.FreeRangePickers-BluesForDixie.mp3","Blues For Dixie","Free Range Pickers"],
+["2000-2008SoundsFromTheRainbowTheMinidiscYears","2005 West Virginia/15.Unknown-IfIWereACarpenter.mp3","If I Were a Carpenter","Unknown"],
+["LeftoversIiiTheMinidiscYears2005-2009Ii","2005 Mexico/06.DanAndKen-MidnightMoonlight.mp3","Midnight Moonlight","Dan and Ken"],
+["LeftoversIiiTheMinidiscYears2005-2009Ii","2005 Mexico/08.Gaby-TodoEstaDentroDeMi.mp3","Todo Esta Dentro De Mi","Gaby"],
+["LeftoversIiiTheMinidiscYears2005-2009Ii","2005 Mexico/18.JohnAndMagdalena-HarpViolin.mp3","Harp & Violin","John and Magdalena"],
+["LeftoversIiiTheMinidiscYears2005-2009Ii","2005 Mexico/20.Luix-Cielo.mp3","Nierikas","Luix"],
+["LeftoversIiiTheMinidiscYears2005-2009Ii","2008 Wyoming/06.Fantuzzi-OnMyWay.mp3","On My Way","Fantuzzi"],
+["LeftoversIiitheMinidiscYears2006Iv","39.TomLao-SamHall.mp3","Sam Hall","Tom Lao"],
+["LeftoversIiitheMinidiscYears2006Iv","42.UnderscoreOrchestra-DarlinLoraine.mp3","Darlin' Loraine","Underscore Orchestra"],
+["LeftoversIiitheMinidiscYears2006Iv","43.UnderscoreOrchestra-DevilSaysI.mp3","Devil Says I","Underscore Orchestra"],
+["LeftoversIiitheMinidiscYears2006Iv","17.DoubleDose-PromisedLand.mp3","Promised Land","Double Dose"],
+["LeftoversIiitheMinidiscYears2006Iv","18.DoubleDose-SoManyBlessings.mp3","So Many Blessings","Double Dose"]];
 const $=i=>document.getElementById(i), audio=$('audio');
-let tracks=[], list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false;
+const starters=STARTERS.map(([i,n,t,a])=>({i,n,t,a,g:n.includes('/')?n.split('/')[0].replace(/^\d+\. /,''):'',s:0,k:1}));
+let tracks=starters, list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false, single=false, want=false;
 try{mode=localStorage.getItem('rr-mode')==='all'?'all':'songs'}catch{}
 const note=t=>$('note').textContent=t||'';
 
@@ -94,7 +134,7 @@ function parse(meta){
     return{n:f.name,t:String(first(f.title)||file).trim(),a:String(first(f.creator)||first(f.artist)||'').trim(),g:String(first(f.album)||dir).trim(),s:secs(f.length)};
   });
 }
-const url=t=>'https://archive.org/download/'+ITEM+'/'+t.n.split('/').map(encodeURIComponent).join('/');
+const url=t=>'https://archive.org/download/'+(t.i||ITEM)+'/'+t.n.split('/').map(encodeURIComponent).join('/');
 function jsonp(u){return new Promise((ok,no)=>{const s=document.createElement('script'),cb='rr'+Date.now();
   const done=f=>v=>{clearTimeout(tm);delete window[cb];s.remove();f(v)},tm=setTimeout(()=>done(no)(Error('slow')),30000);
   window[cb]=done(ok);s.onerror=done(no);s.src=u+'?callback='+cb;document.head.append(s)})}
@@ -105,19 +145,14 @@ async function fetchTracks(){
   try{localStorage.setItem(KEY,JSON.stringify(t))}catch{}
   return t;
 }
-let ready;
 function loadTracks(){
-  let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
-  const net=fetchTracks().then(t=>tracks=t);
-  if(old?.length){tracks=old;net.catch(()=>{});return ready=Promise.resolve()}
-  ready=net;ready.catch(()=>note("Couldn't reach the music archive. Check the internet, then press play again."));
-  return ready;
+  try{const old=JSON.parse(localStorage.getItem(KEY));if(old?.length)tracks=old}catch{}
+  fetchTracks().then(t=>tracks=t).catch(()=>{}); // the starters or the remembered list still play
 }
-async function need(){if(tracks.length)return;note('Getting the song list…');try{await ready}catch{await loadTracks()}note('')}
 
 // The archive has no song/talk label, so this is a guess from length and words in the title.
 const TALK=/\b(opening|closing|story|stories|speech|speaks?|talk(s|ing)?|rap with|council|interview|poem|poetry|announcement|prayer|silence|soundscape|ambien(t|ce)|thunder|rain(storm)?|birds?|whip-?poor-?will|frogs?|crickets?|coyotes?|creek|river sounds?|sermon|joke|skit|rant|heckl\w*)\b/i;
-const isSong=t=>t.s>=75&&t.s<=900&&!TALK.test(t.t+' '+t.n.split('/').pop());
+const isSong=t=>t.k||t.s>=75&&t.s<=900&&!TALK.test(t.t+' '+t.n.split('/').pop());
 function shuffle(){
   let a=tracks.filter(t=>mode==='all'||isSong(t));if(!a.length)a=tracks.slice();
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
@@ -144,38 +179,64 @@ function draw(){
 
 // ---- playing on this phone ----
 function playHere(){
-  const t=list[pos];show(t.t,t.a,t.g);audio.src=url(t);
+  const t=list[pos];show(t.t,t.a,t.g);note('Loading the song…');audio.src=url(t);
   audio.play().catch(e=>{if(e.name==='NotAllowedError')note('Press the sun to start.')});
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.g});
 }
-function step(d){if(!list.length)shuffle();else pos=(pos+d+list.length)%list.length;playHere()}
+function step(d){if(!list.length||pos+d>=list.length)shuffle();else pos=(pos+d+list.length)%list.length;playHere()}
 audio.onended=()=>step(1);
 audio.onplaying=()=>{fails=0;note('');draw()};
+audio.onwaiting=()=>note('Loading the song…');
 audio.onpause=audio.onplay=draw;
 audio.onerror=()=>{if(!audio.getAttribute('src'))return;if(++fails<5)step(1);else{fails=0;note('Several songs failed to load. Check the internet and try again.');draw()}};
 if('mediaSession'in navigator){navigator.mediaSession.setActionHandler('nexttrack',()=>move(1));navigator.mediaSession.setActionHandler('previoustrack',()=>move(-1))}
 
 // ---- playing on the TV or speaker ----
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const within=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('no answer')})]);
+async function until(f,ms){for(const end=Date.now()+ms;Date.now()<end;await sleep(250))if(f())return true;return false}
+function info(t){
+  const M=chrome.cast.media,i=new M.MediaInfo(url(t),'audio/mpeg'),m=new M.MusicTrackMediaMetadata();
+  m.title=t.t;if(t.a)m.artist=t.a;if(t.g)m.albumName=t.g;i.metadata=m;i.streamType=M.StreamType.BUFFERED;return i;
+}
+// Way 1: hand over the whole list, so the TV or speaker carries on without the phone.
+async function sendList(ses){
+  const M=chrome.cast.media,pick=list.slice(pos,pos+QUEUE);
+  for(let i=0;pick.length<Math.min(QUEUE,list.length);i++)pick.push(list[i]);
+  const r=new M.LoadRequest(info(pick[0])),q=new M.QueueData();r.autoplay=true;
+  q.items=pick.map(t=>{const x=new M.QueueItem(info(t));x.autoplay=true;return x});
+  q.repeatMode=M.RepeatMode.ALL;q.startIndex=0;r.queueData=q;
+  const err=await within(ses.loadMedia(r),12000);if(err)throw err;
+  if(!await until(()=>player.isMediaLoaded,10000))throw Error('not loaded');
+}
+// Way 2: one song at a time, with this page sending the next one.
+async function sendOne(ses){
+  const r=new chrome.cast.media.LoadRequest(info(list[pos]));r.autoplay=true;
+  show(list[pos].t,list[pos].a,list[pos].g);
+  const err=await within(ses.loadMedia(r),25000);if(err)throw err;
+}
 async function castQueue(){
-  if(loadingCast)return;loadingCast=true;
+  if(loadingCast)return;loadingCast=true;want=false;
+  const why=e=>String(e?.code||e?.message||e);let a='';
   try{
-    await need();if(!casting())return;
-    // Keep the song that was playing on the phone, if any, at the front.
-    if(!list.length)shuffle();
-    const M=chrome.cast.media,pick=list.slice(pos,pos+QUEUE);
-    for(let i=0;pick.length<Math.min(QUEUE,list.length);i++)pick.push(list[i]);
-    audio.pause();
-    const items=pick.map(t=>{
-      const i=new M.MediaInfo(url(t),'audio/mpeg'),m=new M.MusicTrackMediaMetadata();
-      m.title=t.t;if(t.a)m.artist=t.a;if(t.g)m.albumName=t.g;i.metadata=m;
-      i.streamType=M.StreamType.BUFFERED;if(t.s)i.duration=t.s;
-      const q=new M.QueueItem(i);q.autoplay=true;q.preloadTime=15;return q});
-    const r=new M.QueueLoadRequest(items);r.repeatMode=M.RepeatMode.ALL;
     note('Sending the music over…');
-    await new Promise((ok,no)=>ctx.getCurrentSession().getSessionObj().queueLoad(r,ok,no));
-    note('You can lock your phone or close this page. The music keeps going.');
-  }catch(e){note("The TV or speaker didn't start the music ("+(e?.code||e?.message||e)+'). Try New mix.')}
+    if(!await until(()=>ctx.getCurrentSession(),8000))throw Error('not connected');
+    const ses=ctx.getCurrentSession();
+    if(!list.length)shuffle(); // otherwise the song from the phone goes first
+    audio.pause();
+    try{single=false;await sendList(ses)}
+    catch(e){a=why(e);note('Trying another way…');single=true;
+      for(let n=0;;n++){try{await sendOne(ses);break}catch(e2){if(n>=2)throw Error(a+', '+why(e2));pos=(pos+1)%list.length}}}
+    want=true;
+    note(single?'Keep this page open so the next song can start.':'You can lock your phone or close this page. The music keeps going.');
+  }catch(e){note("The TV or speaker didn't start the music ("+why(e)+'). Try New mix.')}
   finally{loadingCast=false;draw()}
+}
+let moving=false;
+async function castStep(d){
+  const ses=ctx.getCurrentSession();if(!ses||moving)return;moving=true;
+  for(let n=0;n<4;n++){pos=(pos+d+list.length)%list.length;try{await sendOne(ses);break}catch{if(n===3)note('Several songs failed to load. Try New mix.')}}
+  moving=false;draw();
 }
 const media=()=>ctx.getCurrentSession()?.getMediaSession();
 window.__onGCastApiAvailable=ok=>{
@@ -184,10 +245,11 @@ window.__onGCastApiAvailable=ok=>{
   ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
   player=new F.RemotePlayer();ctl=new F.RemotePlayerController(player);
   ctl.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,draw);
+  ctl.addEventListener(F.RemotePlayerEventType.IS_MEDIA_LOADED_CHANGED,()=>{if(single&&want&&!moving&&!loadingCast&&casting()&&!player.isMediaLoaded)castStep(1)});
   ctx.addEventListener(F.CastContextEventType.CAST_STATE_CHANGED,draw);
   ctx.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED,e=>{
     if(e.sessionState==='SESSION_STARTED'&&!wantCast)castQueue();
-    if(e.sessionState==='SESSION_ENDED')note('Casting stopped.');
+    if(e.sessionState==='SESSION_ENDED')want=false,note('Casting stopped.');
     draw()});
   $('cast').disabled=false;draw();
 };
@@ -202,17 +264,17 @@ $('cast').onclick=async()=>{
   finally{wantCast=false;draw()}
 };
 async function move(d){
-  if(casting()){const m=media();if(!m)return castQueue();const no=()=>note("Couldn't change songs. Try again.");return d>0?m.queueNext(()=>{},no):m.queuePrev(()=>{},no)}
-  try{await need();step(d)}catch{}
+  if(casting()){if(single)return castStep(d);const m=media();if(!m)return castQueue();const no=()=>note("Couldn't change songs. Try again.");return d>0?m.queueNext(()=>{},no):m.queuePrev(()=>{},no)}
+  step(d)
 }
 $('play').onclick=async()=>{
   if(casting())return player.isMediaLoaded?ctl.playOrPause():castQueue();
   if(!audio.paused)return audio.pause();
   if(audio.getAttribute('src')&&!audio.error)return void audio.play().catch(()=>{});
-  try{await need();if(!list.length)shuffle();playHere()}catch{}
+  if(!list.length)shuffle();playHere()
 };
 $('skip').onclick=()=>move(1);$('back').onclick=()=>move(-1);
-async function remix(){try{await need();shuffle();casting()?castQueue():playHere()}catch{}}
+function remix(){shuffle();casting()?castQueue():playHere()}
 $('mix').onclick=remix;
 const setMode=m=>{if(mode===m)return;mode=m;try{localStorage.setItem('rr-mode',m)}catch{}
   const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)audio.removeAttribute('src');draw();if(going)remix()};
