@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rainbow Radio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="One-tap shuffle player for the Sounds from the Rainbow archive, with casting to a TV or speaker.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rainbow Radio">
+<meta property="og:description" content="Press the sun for shuffled music recorded at Rainbow Gatherings. Free to listen, and it casts to a TV or speaker.">
+<meta property="og:url" content="https://claysulak-coder.github.io/rainbow-radio/">
+<meta property="og:image" content="https://claysulak-coder.github.io/rainbow-radio/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12312f">
+<link rel="icon" type="image/png" sizes="192x192" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#12312f;--hill:#0b2321;--ink:#fff6e3;--soft:#b9cfc5;--sun:#ffc53d;--sunink:#3a2400}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--ground);color:var(--ink);font:500 17px/1.45 Grandstander,"Trebuchet MS",sans-serif;display:flex;flex-direction:column}
+header{text-align:center;padding:22px 16px 6px}
+h1{margin:0;font-size:40px;line-height:1.05;font-weight:800}
+.sky{position:relative;width:100%;max-width:560px;margin:0 auto}
+.sky svg{display:block;width:100%}
+button,a.btn{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#play{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:35%;aspect-ratio:1;border:0;border-radius:50%;background:var(--sun);color:var(--sunink);display:grid;place-items:center}
+#play:active{background:#ffb000}
+#play svg{width:54%;fill:currentColor}
+main{flex:1;background:var(--hill);padding:18px 16px 24px}
+.in{max-width:520px;margin:0 auto;display:grid;gap:16px}
+#now{text-align:center;min-height:76px}
+#title{font-size:23px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+#sub{color:var(--soft);overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row button,.seg button,#share{min-height:52px;border:2px solid #3d615b;border-radius:16px;background:none;font-weight:700}
+#cast{min-height:66px;border:0;border-radius:20px;background:#ff6b4a;color:#2b0a02;font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:8px 16px}
+#cast svg{width:30px;flex:none;fill:currentColor}
+#cast.on{background:#7ed6a5;color:#06281a}
+#cast:disabled{background:#35534e;color:var(--soft);cursor:default}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#12312f;border-color:var(--ink)}
+label{display:grid;gap:4px;color:var(--soft)}
+input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
+#note{text-align:center;color:var(--soft);margin:0;min-height:1.45em}
+footer{background:var(--hill);color:var(--soft);font-size:14px;text-align:center;padding:0 16px 22px}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><h1>Rainbow Radio</h1></header>
+<div class="sky">
+<svg viewBox="0 0 560 300" aria-hidden="true">
+<g fill="none" stroke-width="22">
+<path stroke="#e8443a" d="M40 300a240 240 0 0 1 480 0"/><path stroke="#ff8a2a" d="M62 300a218 218 0 0 1 436 0"/>
+<path stroke="#ffd34a" d="M84 300a196 196 0 0 1 392 0"/><path stroke="#4fb86a" d="M106 300a174 174 0 0 1 348 0"/>
+<path stroke="#3f8fd6" d="M128 300a152 152 0 0 1 304 0"/><path stroke="#7c5bc2" d="M150 300a130 130 0 0 1 260 0"/></g>
+<path fill="#0b2321" d="M0 268q70-34 150-8t130 22 130-24 150 6v36H0z"/>
+<g fill="#081a19"><path d="M22 282l22-64 22 64zM58 286l16-46 16 46zM486 280l22-70 22 70zM464 286l14-42 14 42z"/></g>
+</svg>
+<button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="picon" d="M7 4l14 8-14 8z"/></svg></button>
+</div>
+<main><div class="in">
+<div id="now" aria-live="polite"><div id="title">Press the sun to play</div><div id="sub">Music from Rainbow Gatherings, shuffled</div></div>
+<button id="cast" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg><span id="castt">Looking for casting…</span></button>
+<div class="row"><button id="back">Back</button><button id="skip">Skip</button><button id="mix">New mix</button></div>
+<label id="volbox" hidden>TV or speaker volume<input id="vol" type="range" min="0" max="1" step="0.02"></label>
+<div class="seg"><button id="m-songs" aria-pressed="true">Mostly songs</button><button id="m-all" aria-pressed="false">Everything</button></div>
+<p id="note" role="status"></p>
+<button id="share">Share with friends</button>
+</div></main>
+<footer>Recordings from <a href="https://soundsfromtherainbow.org/">Sounds from the Rainbow</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, streamed from archive.org. This is a free fan-made player, not the archive's own site.</footer>
+<audio id="audio" preload="none"></audio>
+<script>
+{
+const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
+const QUEUE=60; // songs handed to the TV or speaker at once; it then repeats them by itself
+const $=i=>document.getElementById(i), audio=$('audio');
+let tracks=[], list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false;
+try{mode=localStorage.getItem('rr-mode')==='all'?'all':'songs'}catch{}
+const note=t=>$('note').textContent=t||'';
+
+// ---- song list, read live from archive.org and remembered on this phone ----
+const secs=l=>{l=String(l||'');return l.includes(':')?l.split(':').reduce((a,b)=>a*60+ +b,0):+l||0};
+const first=v=>Array.isArray(v)?v[0]:v;
+function parse(meta){
+  return (meta.files||[]).filter(f=>/\.mp3$/i.test(f.name)).map(f=>{
+    const file=f.name.split('/').pop().replace(/\.mp3$/i,'').replace(/^\d+[.\s-]*/,'');
+    const dir=f.name.includes('/')?f.name.split('/')[0].replace(/^\d+\.\s*/,''):'';
+    return{n:f.name,t:String(first(f.title)||file).trim(),a:String(first(f.creator)||first(f.artist)||'').trim(),g:String(first(f.album)||dir).trim(),s:secs(f.length)};
+  });
+}
+const url=t=>'https://archive.org/download/'+ITEM+'/'+t.n.split('/').map(encodeURIComponent).join('/');
+function jsonp(u){return new Promise((ok,no)=>{const s=document.createElement('script'),cb='rr'+Date.now();
+  const done=f=>v=>{clearTimeout(tm);delete window[cb];s.remove();f(v)},tm=setTimeout(()=>done(no)(Error('slow')),30000);
+  window[cb]=done(ok);s.onerror=done(no);s.src=u+'?callback='+cb;document.head.append(s)})}
+async function fetchTracks(){
+  const u='https://archive.org/metadata/'+ITEM;let m;
+  try{const r=await fetch(u);if(!r.ok)throw Error(r.status);m=await r.json()}catch{m=await jsonp(u)}
+  const t=parse(m);if(!t.length)throw Error('empty');
+  try{localStorage.setItem(KEY,JSON.stringify(t))}catch{}
+  return t;
+}
+let ready;
+function loadTracks(){
+  let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+  const net=fetchTracks().then(t=>tracks=t);
+  if(old?.length){tracks=old;net.catch(()=>{});return ready=Promise.resolve()}
+  ready=net;ready.catch(()=>note("Couldn't reach the music archive. Check the internet, then press play again."));
+  return ready;
+}
+async function need(){if(tracks.length)return;note('Getting the song list…');try{await ready}catch{await loadTracks()}note('')}
+
+// The archive has no song/talk label, so this is a guess from length and words in the title.
+const TALK=/\b(opening|closing|story|stories|speech|speaks?|talk(s|ing)?|rap with|council|interview|poem|poetry|announcement|prayer|silence|soundscape|ambien(t|ce)|thunder|rain(storm)?|birds?|whip-?poor-?will|frogs?|crickets?|coyotes?|creek|river sounds?|sermon|joke|skit|rant|heckl\w*)\b/i;
+const isSong=t=>t.s>=75&&t.s<=900&&!TALK.test(t.t+' '+t.n.split('/').pop());
+function shuffle(){
+  let a=tracks.filter(t=>mode==='all'||isSong(t));if(!a.length)a=tracks.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  list=a;pos=0;
+}
+
+// ---- screen ----
+const casting=()=>!!ctx&&ctx.getCastState()==='CONNECTED';
+function show(t,a,g){$('title').textContent=t;$('sub').textContent=[a,g].filter(Boolean).join(' · ')}
+function draw(){
+  const c=casting(),on=c?player.isMediaLoaded&&!player.isPaused:!audio.paused;
+  $('picon').setAttribute('d',on?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l14 8-14 8z');
+  $('play').setAttribute('aria-label',on?'Pause':'Play');
+  $('volbox').hidden=!c;
+  if(c){
+    const dev=ctx.getCurrentSession()?.getCastDevice()?.friendlyName||'your device';
+    $('castt').textContent='Stop casting to '+dev;
+    const m=player.mediaInfo?.metadata;if(m?.title)show(m.title,m.artist,m.albumName);
+    if(document.activeElement!==$('vol'))$('vol').value=player.volumeLevel;
+  }else if(ctx)$('castt').textContent='Play on a TV or speaker';
+  $('cast').classList.toggle('on',c);
+  $('m-songs').setAttribute('aria-pressed',mode==='songs');$('m-all').setAttribute('aria-pressed',mode==='all');
+}
+
+// ---- playing on this phone ----
+function playHere(){
+  const t=list[pos];show(t.t,t.a,t.g);audio.src=url(t);
+  audio.play().catch(e=>{if(e.name==='NotAllowedError')note('Press the sun to start.')});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.g});
+}
+function step(d){if(!list.length)shuffle();else pos=(pos+d+list.length)%list.length;playHere()}
+audio.onended=()=>step(1);
+audio.onplaying=()=>{fails=0;note('');draw()};
+audio.onpause=audio.onplay=draw;
+audio.onerror=()=>{if(!audio.getAttribute('src'))return;if(++fails<5)step(1);else{fails=0;note('Several songs failed to load. Check the internet and try again.');draw()}};
+if('mediaSession'in navigator){navigator.mediaSession.setActionHandler('nexttrack',()=>move(1));navigator.mediaSession.setActionHandler('previoustrack',()=>move(-1))}
+
+// ---- playing on the TV or speaker ----
+async function castQueue(){
+  if(loadingCast)return;loadingCast=true;
+  try{
+    await need();if(!casting())return;
+    // Keep the song that was playing on the phone, if any, at the front.
+    if(!list.length)shuffle();
+    const M=chrome.cast.media,pick=list.slice(pos,pos+QUEUE);
+    for(let i=0;pick.length<Math.min(QUEUE,list.length);i++)pick.push(list[i]);
+    audio.pause();
+    const items=pick.map(t=>{
+      const i=new M.MediaInfo(url(t),'audio/mpeg'),m=new M.MusicTrackMediaMetadata();
+      m.title=t.t;if(t.a)m.artist=t.a;if(t.g)m.albumName=t.g;i.metadata=m;
+      i.streamType=M.StreamType.BUFFERED;if(t.s)i.duration=t.s;
+      const q=new M.QueueItem(i);q.autoplay=true;q.preloadTime=15;return q});
+    const r=new M.QueueLoadRequest(items);r.repeatMode=M.RepeatMode.ALL;
+    note('Sending the music over…');
+    await new Promise((ok,no)=>ctx.getCurrentSession().getSessionObj().queueLoad(r,ok,no));
+    note('You can lock your phone or close this page. The music keeps going.');
+  }catch(e){note("The TV or speaker didn't start the music ("+(e?.code||e?.message||e)+'). Try New mix.')}
+  finally{loadingCast=false;draw()}
+}
+const media=()=>ctx.getCurrentSession()?.getMediaSession();
+window.__onGCastApiAvailable=ok=>{
+  if(!ok)return noCast();
+  const F=cast.framework;ctx=F.CastContext.getInstance();
+  ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+  player=new F.RemotePlayer();ctl=new F.RemotePlayerController(player);
+  ctl.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,draw);
+  ctx.addEventListener(F.CastContextEventType.CAST_STATE_CHANGED,draw);
+  ctx.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED,e=>{
+    if(e.sessionState==='SESSION_STARTED'&&!wantCast)castQueue();
+    if(e.sessionState==='SESSION_ENDED')note('Casting stopped.');
+    draw()});
+  $('cast').disabled=false;draw();
+};
+function noCast(){if(ctx)return;$('cast').disabled=true;$('castt').textContent='Open in Chrome to cast'}
+setTimeout(noCast,12000);
+
+$('cast').onclick=async()=>{
+  if(casting())return ctx.endCurrentSession(true);
+  wantCast=true;
+  try{const err=await ctx.requestSession();if(!err)await castQueue();else throw err}
+  catch(e){const c=e?.code||e;note(c==='cancel'?'':c==='receiver_unavailable'?'No TV or speaker found. Put your phone on the same Wi-Fi and try again.':"Couldn't connect ("+c+'). Try again.')}
+  finally{wantCast=false;draw()}
+};
+async function move(d){
+  if(casting()){const m=media();if(!m)return castQueue();const no=()=>note("Couldn't change songs. Try again.");return d>0?m.queueNext(()=>{},no):m.queuePrev(()=>{},no)}
+  try{await need();step(d)}catch{}
+}
+$('play').onclick=async()=>{
+  if(casting())return player.isMediaLoaded?ctl.playOrPause():castQueue();
+  if(!audio.paused)return audio.pause();
+  if(audio.getAttribute('src')&&!audio.error)return void audio.play().catch(()=>{});
+  try{await need();if(!list.length)shuffle();playHere()}catch{}
+};
+$('skip').onclick=()=>move(1);$('back').onclick=()=>move(-1);
+async function remix(){try{await need();shuffle();casting()?castQueue():playHere()}catch{}}
+$('mix').onclick=remix;
+const setMode=m=>{if(mode===m)return;mode=m;try{localStorage.setItem('rr-mode',m)}catch{}
+  const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)audio.removeAttribute('src');draw();if(going)remix()};
+$('m-songs').onclick=()=>setMode('songs');$('m-all').onclick=()=>setMode('all');
+$('share').onclick=async()=>{const u=location.href.split(/[?#]/)[0];
+  try{if(navigator.share)return await navigator.share({title:'Rainbow Radio',url:u});await navigator.clipboard.writeText(u);note('Link copied.')}
+  catch(e){if(e.name!=='AbortError')note('Copy this link: '+u)}};
+$('vol').oninput=e=>{player.volumeLevel=+e.target.value;ctl.setVolumeLevel()};
+$('vol').onchange=e=>e.target.blur();
+loadTracks();draw();
+}
+</script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async onerror="document.getElementById('castt').textContent='Casting needs Chrome and internet'"></script>
+</body>
+</html>
