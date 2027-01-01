@@ -74,7 +74,7 @@ footer a{color:var(--ink)}
 <button id="share">Share with friends</button>
 </div></main>
 <footer>Recordings from <a href="https://soundsfromtherainbow.org/">Sounds from the Rainbow</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, streamed from archive.org. This is a free fan-made player, not the archive's own site.</footer>
-<audio id="audio" preload="none"></audio>
+<audio id="audio" preload="none"></audio><audio id="audio2" preload="none"></audio>
 <script>
 {
 const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
@@ -118,7 +118,8 @@ const STARTERS=[
 ["LeftoversIiitheMinidiscYears2006Iv","43.UnderscoreOrchestra-DevilSaysI.mp3","Devil Says I","Underscore Orchestra"],
 ["LeftoversIiitheMinidiscYears2006Iv","17.DoubleDose-PromisedLand.mp3","Promised Land","Double Dose"],
 ["LeftoversIiitheMinidiscYears2006Iv","18.DoubleDose-SoManyBlessings.mp3","So Many Blessings","Double Dose"]];
-const $=i=>document.getElementById(i), audio=$('audio');
+const $=i=>document.getElementById(i), players=[$('audio'),$('audio2')];
+let audio=players[0]; // the other one gets the next song ready
 const starters=STARTERS.map(([i,n,t,a])=>({i,n,t,a,g:n.includes('/')?n.split('/')[0].replace(/^\d+\. /,''):'',s:0,k:1}));
 let tracks=starters, list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false, single=false, want=false;
 try{mode=localStorage.getItem('rr-mode')==='all'?'all':'songs'}catch{}
@@ -170,6 +171,7 @@ function draw(){
   if(c){
     const dev=ctx.getCurrentSession()?.getCastDevice()?.friendlyName||'your device';
     $('castt').textContent='Stop casting to '+dev;
+    const at=list.findIndex(t=>url(t)===player.mediaInfo?.contentId);if(at>=0&&!loadingCast)pos=at;
     const m=player.mediaInfo?.metadata;if(m?.title)show(m.title,m.artist,m.albumName);
     if(document.activeElement!==$('vol'))$('vol').value=player.volumeLevel;
   }else if(ctx)$('castt').textContent='Play on a TV or speaker';
@@ -178,17 +180,40 @@ function draw(){
 }
 
 // ---- playing on this phone ----
+const spare=()=>players[audio===players[0]?1:0];
 function playHere(){
-  const t=list[pos];show(t.t,t.a,t.g);note('Loading the song…');audio.src=url(t);
-  audio.play().catch(e=>{if(e.name==='NotAllowedError')note('Press the sun to start.')});
-  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.g});
+  const t=list[pos],u=url(t),was=audio,n=spare();
+  show(t.t,t.a,t.g);note('Loading the song…');
+  if(n.dataset.u===u&&!n.error){audio=n;was.pause()}else{audio.src=u;audio.dataset.u=u}
+  if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.g});navigator.mediaSession.playbackState='playing'}
+  audio.play().catch(e=>{
+    if(e.name!=='NotAllowedError')return;
+    if(audio===was)return note('Press the sun to start.');
+    // iPhones only let the first player start by itself
+    audio.pause();delete audio.dataset.u;audio=was;audio.src=u;audio.dataset.u=u;audio.play().catch(()=>note('Press the sun to keep going.'))});
 }
 function step(d){if(!list.length||pos+d>=list.length)shuffle();else pos=(pos+d+list.length)%list.length;playHere()}
-audio.onended=()=>step(1);
-audio.onplaying=()=>{fails=0;note('');draw()};
-audio.onwaiting=()=>note('Loading the song…');
-audio.onpause=audio.onplay=draw;
-audio.onerror=()=>{if(!audio.getAttribute('src'))return;if(++fails<5)step(1);else{fails=0;note('Several songs failed to load. Check the internet and try again.');draw()}};
+function failed(){if(++fails<5)step(1);else{fails=0;audio.pause();note('Several songs failed to load. Check the internet and try again.');draw()}}
+function getNext(){
+  const t=list[pos+1],n=spare();if(!t||audio.paused||!(audio.duration-audio.currentTime<40))return;
+  const u=url(t);if(n.dataset.u!==u){n.dataset.u=u;n.preload='auto';n.src=u;n.load()}
+}
+for(const el of players){
+  const mine=f=>()=>{if(el===audio)f()};
+  el.onended=mine(()=>step(1));
+  el.onplaying=mine(()=>{fails=0;note('');draw()});
+  el.onwaiting=mine(()=>note('Loading the song…'));
+  el.onpause=el.onplay=mine(draw);
+  el.ontimeupdate=mine(getNext);
+  el.onerror=()=>{if(!el.getAttribute('src'))return;if(el===audio)failed();else delete el.dataset.u};
+}
+// A song that stops moving for 20 seconds is stuck, so go on to the next one.
+let lastAt=-1,still=0;
+setInterval(()=>{
+  if(audio.paused||casting()){still=0;return}
+  still=audio.currentTime===lastAt?still+1:0;lastAt=audio.currentTime;
+  if(still>=4){still=0;failed()}
+},5000);
 if('mediaSession'in navigator){navigator.mediaSession.setActionHandler('nexttrack',()=>move(1));navigator.mediaSession.setActionHandler('previoustrack',()=>move(-1))}
 
 // ---- playing on the TV or speaker ----
@@ -215,6 +240,12 @@ async function sendOne(ses){
   show(list[pos].t,list[pos].a,list[pos].g);
   const err=await within(ses.loadMedia(r),25000);if(err)throw err;
 }
+// After way 2, still try to hand over the songs that follow.
+async function addRest(ses){
+  const M=chrome.cast.media,m=ses.getMediaSession();if(!m||!M.QueueInsertItemsRequest)return false;
+  const items=[];for(let i=1;i<Math.min(QUEUE,list.length);i++){const x=new M.QueueItem(info(list[(pos+i)%list.length]));x.autoplay=true;items.push(x)}
+  try{await within(new Promise((ok,no)=>m.queueInsertItems(new M.QueueInsertItemsRequest(items),ok,no)),10000);return true}catch{return false}
+}
 async function castQueue(){
   if(loadingCast)return;loadingCast=true;want=false;
   const why=e=>String(e?.code||e?.message||e);let a='';
@@ -227,17 +258,29 @@ async function castQueue(){
     try{single=false;await sendList(ses)}
     catch(e){a=why(e);note('Trying another way…');single=true;
       for(let n=0;;n++){try{await sendOne(ses);break}catch(e2){if(n>=2)throw Error(a+', '+why(e2));pos=(pos+1)%list.length}}}
-    want=true;
+    if(single)single=!await addRest(ses);
+    want=true;idle=busy=0;
     note(single?'Keep this page open so the next song can start.':'You can lock your phone or close this page. The music keeps going.');
   }catch(e){note("The TV or speaker didn't start the music ("+why(e)+'). Try New mix.')}
   finally{loadingCast=false;draw()}
 }
-let moving=false;
+let moving=false,idle=0,busy=0;
 async function castStep(d){
   const ses=ctx.getCurrentSession();if(!ses||moving)return;moving=true;
-  for(let n=0;n<4;n++){pos=(pos+d+list.length)%list.length;try{await sendOne(ses);break}catch{if(n===3)note('Several songs failed to load. Try New mix.')}}
-  moving=false;draw();
+  for(let n=0;n<4;n++){pos=(pos+d+list.length)%list.length;try{await sendOne(ses);want=true;break}catch{if(n===3)want=false,note('Several songs failed to load. Try New mix.')}}
+  if(await addRest(ses))single=false;
+  moving=false;idle=busy=0;draw();
 }
+// Watch the TV or speaker: if a song ended and nothing followed, or one is stuck loading, go on.
+function watch(){
+  if(!want||loadingCast||moving||!casting())return;
+  const m=ctx.getCurrentSession()?.getMediaSession(),st=m?.playerState;
+  if(st==='IDLE'&&m.idleReason==='CANCELLED'){want=false;return} // someone pressed stop
+  idle=!m||st==='IDLE'?idle+1:0;busy=st==='BUFFERING'?busy+1:0;
+  if(idle>=2||busy>=15){idle=busy=0;castStep(1)}
+}
+setInterval(watch,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch()});
 const media=()=>ctx.getCurrentSession()?.getMediaSession();
 window.__onGCastApiAvailable=ok=>{
   if(!ok)return noCast();
@@ -245,7 +288,6 @@ window.__onGCastApiAvailable=ok=>{
   ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
   player=new F.RemotePlayer();ctl=new F.RemotePlayerController(player);
   ctl.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,draw);
-  ctl.addEventListener(F.RemotePlayerEventType.IS_MEDIA_LOADED_CHANGED,()=>{if(single&&want&&!moving&&!loadingCast&&casting()&&!player.isMediaLoaded)castStep(1)});
   ctx.addEventListener(F.CastContextEventType.CAST_STATE_CHANGED,draw);
   ctx.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED,e=>{
     if(e.sessionState==='SESSION_STARTED'&&!wantCast)castQueue();
@@ -277,7 +319,7 @@ $('skip').onclick=()=>move(1);$('back').onclick=()=>move(-1);
 function remix(){shuffle();casting()?castQueue():playHere()}
 $('mix').onclick=remix;
 const setMode=m=>{if(mode===m)return;mode=m;try{localStorage.setItem('rr-mode',m)}catch{}
-  const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)audio.removeAttribute('src');draw();if(going)remix()};
+  const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)for(const p of players){p.removeAttribute('src');delete p.dataset.u}draw();if(going)remix()};
 $('m-songs').onclick=()=>setMode('songs');$('m-all').onclick=()=>setMode('all');
 $('share').onclick=async()=>{const u=location.href.split(/[?#]/)[0];
   try{if(navigator.share)return await navigator.share({title:'Rainbow Radio',url:u});await navigator.clipboard.writeText(u);note('Link copied.')}
