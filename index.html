@@ -78,6 +78,8 @@ footer a{color:var(--ink)}
 <script>
 {
 const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
+// Google Cast application ID for receiver.html (the full-screen TV picture). Empty: Google's plain player.
+const CAST_APP='';
 const QUEUE=40; // songs handed to the TV or speaker at once; it then repeats them by itself
 // Songs that play straight away while the full list (several MB) downloads from archive.org.
 // Each is [archive.org item, file, title, artist].
@@ -151,6 +153,9 @@ function loadTracks(){
   fetchTracks().then(t=>tracks=t).catch(()=>{}); // the starters or the remembered list still play
 }
 
+// Each song gets one of eight crowd pictures, always the same one.
+const cover=t=>{let h=0;for(const c of t.n)h=(h*31+c.charCodeAt(0))>>>0;return new URL('art/cover'+(h%8+1)+'.jpg',location.href.split(/[?#]/)[0]).href};
+
 // The archive has no song/talk label, so this is a guess from length and words in the title.
 const TALK=/\b(opening|closing|story|stories|speech|speaks?|talk(s|ing)?|rap with|council|interview|poem|poetry|announcement|prayer|silence|soundscape|ambien(t|ce)|thunder|rain(storm)?|birds?|whip-?poor-?will|frogs?|crickets?|coyotes?|creek|river sounds?|sermon|joke|skit|rant|heckl\w*)\b/i;
 const isSong=t=>t.k||t.s>=75&&t.s<=900&&!TALK.test(t.t+' '+t.n.split('/').pop());
@@ -185,7 +190,7 @@ function playHere(){
   const t=list[pos],u=url(t),was=audio,n=spare();
   show(t.t,t.a,t.g);note('Loading the song…');
   if(n.dataset.u===u&&!n.error){audio=n;was.pause()}else{audio.src=u;audio.dataset.u=u}
-  if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.g});navigator.mediaSession.playbackState='playing'}
+  if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.g,artwork:[{src:cover(t),sizes:'900x900',type:'image/jpeg'}]});navigator.mediaSession.playbackState='playing'}
   audio.play().catch(e=>{
     if(e.name!=='NotAllowedError')return;
     if(audio===was)return note('Press the sun to start.');
@@ -222,7 +227,7 @@ const within=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('no answer'
 async function until(f,ms){for(const end=Date.now()+ms;Date.now()<end;await sleep(250))if(f())return true;return false}
 function info(t){
   const M=chrome.cast.media,i=new M.MediaInfo(url(t),'audio/mpeg'),m=new M.MusicTrackMediaMetadata();
-  m.title=t.t;if(t.a)m.artist=t.a;if(t.g)m.albumName=t.g;i.metadata=m;i.streamType=M.StreamType.BUFFERED;return i;
+  m.title=t.t;if(t.a)m.artist=t.a;if(t.g)m.albumName=t.g;if(chrome.cast.Image)m.images=[new chrome.cast.Image(cover(t))];i.metadata=m;i.streamType=M.StreamType.BUFFERED;return i;
 }
 // Way 1: hand over the whole list, so the TV or speaker carries on without the phone.
 async function sendList(ses){
@@ -285,7 +290,7 @@ const media=()=>ctx.getCurrentSession()?.getMediaSession();
 window.__onGCastApiAvailable=ok=>{
   if(!ok)return noCast();
   const F=cast.framework;ctx=F.CastContext.getInstance();
-  ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+  ctx.setOptions({receiverApplicationId:CAST_APP||chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
   player=new F.RemotePlayer();ctl=new F.RemotePlayerController(player);
   ctl.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,draw);
   ctx.addEventListener(F.CastContextEventType.CAST_STATE_CHANGED,draw);
