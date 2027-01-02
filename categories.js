@@ -1,3 +1,4 @@
+// After changing this file, change the letters after "categories.js?" in index.html so phones fetch the new copy.
 // Which kind each recording is: 'songs', 'spoken', 'sound', or 'show' (the long Muddy Boots radio shows).
 // The archive has no such label, so these lists were sorted from titles and performers.
 // To move one recording, add "title" or "title | performer" to MOVE.

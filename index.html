@@ -76,10 +76,10 @@ footer a{color:var(--ink)}
 </div></main>
 <footer>Recordings from <a href="https://soundsfromtherainbow.org/">Sounds from the Rainbow</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, streamed from archive.org. This is a free fan-made player, not the archive's own site.</footer>
 <audio id="audio" preload="none"></audio><audio id="audio2" preload="none"></audio>
-<script src="categories.js"></script>
+<script src="categories.js?f67580"></script>
 <script>
 {
-const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
+const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-2';
 // Google Cast application ID for receiver.html (the full-screen TV picture).
 // Opening the page with ?full on the end uses the full-screen TV picture (receiver.html).
 // Everyone else gets Google's plain player until the full-screen one is seen working on a TV.
@@ -171,6 +171,7 @@ async function fetchTracks(){
   return t;
 }
 function loadTracks(){
+  try{localStorage.removeItem('rr-tracks-1')}catch{}
   try{const old=JSON.parse(localStorage.getItem(KEY));if(old?.length)tracks=old}catch{}
   fetchTracks().then(t=>tracks=t).catch(()=>{}); // the starters or the remembered list still play
 }
