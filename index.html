@@ -43,6 +43,7 @@ main{flex:1;background:var(--hill);padding:18px 16px 24px}
 #cast.on{background:#7ed6a5;color:#06281a}
 #cast:disabled{background:#35534e;color:var(--soft);cursor:default}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#m-all{grid-column:1/-1}
 .seg button[aria-pressed=true]{background:var(--ink);color:#12312f;border-color:var(--ink)}
 label{display:grid;gap:4px;color:var(--soft)}
 input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
@@ -69,7 +70,7 @@ footer a{color:var(--ink)}
 <button id="cast" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg><span id="castt">Looking for casting…</span></button>
 <div class="row"><button id="back">Back</button><button id="skip">Skip</button><button id="mix">New mix</button></div>
 <label id="volbox" hidden>TV or speaker volume<input id="vol" type="range" min="0" max="1" step="0.02"></label>
-<div class="seg" role="group" aria-label="What to shuffle"><button id="m-songs" aria-pressed="true">Songs &amp; music</button><button id="m-spoken" aria-pressed="false">Spoken word</button><button id="m-sound" aria-pressed="false">Soundscapes</button><button id="m-all" aria-pressed="false">Everything</button></div>
+<div class="seg" role="group" aria-label="What to shuffle"><button id="m-songs" aria-pressed="true">Songs &amp; music</button><button id="m-spoken" aria-pressed="false">Spoken word</button><button id="m-sound" aria-pressed="false">Soundscapes</button><button id="m-show" aria-pressed="false">Radio shows</button><button id="m-all" aria-pressed="false">Everything</button></div>
 <p id="note" role="status"></p>
 <button id="share">Share with friends</button>
 </div></main>
@@ -136,12 +137,14 @@ const STARTERS=[
 ["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Benja - Poem Written En Route to Gathering.mp3","Poem Written En Route to Gathering","Benja"],
 ["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Chad Faires - Story from the 1983 Michigan Rainbow Gathering.mp3","Story from the 1983 Michigan Rainbow Gathering","Chad Faires"],
 ["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Dale - Story from a Bike Trip in Mexico.mp3","Story from a Bike Trip in Mexico","Dale"],
-["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Tom - The Tale of Getting to the 2016 Vermont Gathering.mp3","The Tale of Getting to the 2016 Vermont Gathering","Tom"]];
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Tom - The Tale of Getting to the 2016 Vermont Gathering.mp3","The Tale of Getting to the 2016 Vermont Gathering","Tom"],
+["soundsfromtherainbow2000-2025","Muddy Boots Podcast (Rainbow Theme Episodes)/Part III/A Side - Totally High Holy Rainbow-Coloured Spirit Hawk of Awakened Manifestation (Part III).mp3","Muddy Boots, Part III, Side A",""],
+["soundsfromtherainbow2000-2025","Muddy Boots Podcast (Rainbow Theme Episodes)/Part III/B Side - Totally High Holy Rainbow-Coloured Spirit Hawk of Awakened Manifestation (Part III).mp3","Muddy Boots, Part III, Side B",""]];
 const $=i=>document.getElementById(i), players=[$('audio'),$('audio2')];
 let audio=players[0]; // the other one gets the next song ready
 const starters=STARTERS.map(([i,n,t,a])=>({i,n,t,a,g:n.includes('/')?n.split('/')[0].replace(/^\d+\. /,''):'',s:0}));
 let tracks=starters, list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false, single=false, want=false;
-const MODES={songs:'Songs & music',spoken:'Spoken word',sound:'Soundscapes',all:'Everything'};
+const MODES={songs:'Songs & music',spoken:'Spoken word',sound:'Soundscapes',show:'Radio shows',all:'Everything'};
 try{const m=localStorage.getItem('rr-mode');if(MODES[m])mode=m}catch{}
 const note=t=>$('note').textContent=t||'';
 
@@ -152,7 +155,8 @@ function parse(meta){
   return (meta.files||[]).filter(f=>/\.mp3$/i.test(f.name)).map(f=>{
     const file=f.name.split('/').pop().replace(/\.mp3$/i,'').replace(/^\d+[.\s-]*/,'');
     const dir=f.name.includes('/')?f.name.split('/')[0].replace(/^\d+\.\s*/,''):'';
-    return{n:f.name,t:String(first(f.title)||file).trim(),a:String(first(f.creator)||first(f.artist)||'').trim(),g:String(first(f.album)||dir).trim(),s:secs(f.length)};
+    const t=String(first(f.title)||file).trim();
+    return{n:f.name,t:kindOf(t,'')==='show'?showTitle(t,f.name):t,a:String(first(f.creator)||first(f.artist)||'').trim(),g:String(first(f.album)||dir).trim(),s:secs(f.length)};
   });
 }
 const url=t=>'https://archive.org/download/'+(t.i||ITEM)+'/'+t.n.split('/').map(encodeURIComponent).join('/');
@@ -179,6 +183,10 @@ const inMode=t=>mode==='all'||kindOf(t.t,t.a)===mode&&!(t.s&&t.s<5);
 function shuffle(){
   let a=tracks.filter(inMode);if(!a.length)a=tracks.slice();
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  if(mode==='show'){ // keep Side A and Side B of a show together, in order
+    const part=t=>t.t.split(', Side')[0],parts=[...new Set(a.map(part))];
+    a=parts.flatMap(p=>a.filter(t=>part(t)===p).sort((x,y)=>x.t<y.t?-1:1));
+  }
   list=a;pos=0;
 }
 

@@ -1,4 +1,4 @@
-// Which kind each recording is: 'songs', 'spoken', 'sound', or 'show' (the hour-long radio mixes, only in Everything).
+// Which kind each recording is: 'songs', 'spoken', 'sound', or 'show' (the long Muddy Boots radio shows).
 // The archive has no such label, so these lists were sorted from titles and performers.
 // To move one recording, add "title" or "title | performer" to MOVE.
 const MOVE={
@@ -255,9 +255,14 @@ const clean=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[\u2018\u20
 const lines=s=>s.split('\n').map(x=>clean(x));
 const moves=Object.entries(MOVE).flatMap(([k,v])=>lines(v).map(x=>{const[t,a]=x.split(' | ');return{k,t,a}}));
 const people=Object.entries(PEOPLE).flatMap(([k,v])=>lines(v).map(x=>({k,a:x.replace(/\*$/,''),open:x.endsWith('*')})));
+// The radio shows all share one very long title, so show the part and side instead.
+function showTitle(title,file){
+  const part=/part[ _]+([ivx]+)/i.exec(title)||/part[ _]+([ivx]+)/i.exec(file),side=/^([ab])[ _]side/i.exec(title);
+  return part?'Muddy Boots, Part '+part[1].toUpperCase()+(side?', Side '+side[1].toUpperCase():''):title;
+}
 function kindOf(title,artist){
   const t=clean(title),a=clean(artist);
-  if(t.includes('totally high holy'))return'show';
+  if(/^muddy boots, part|totally[ _]high[ _]holy/.test(t))return'show';
   const m=moves.find(m=>t.startsWith(m.t)&&(!m.a||a.startsWith(m.a)));
   // short one-word entries must match the whole title
   if(m&&(m.a||m.t.length>11||m.t===t))return m.k;
@@ -266,4 +271,4 @@ function kindOf(title,artist){
   if(noOne&&!/^(some|abc)\b/.test(t))return'sound';
   return SPOKEN.test(t)?'spoken':'songs';
 }
-if(typeof module!=='undefined')module.exports={kindOf};
+if(typeof module!=='undefined')module.exports={kindOf,showTitle};
