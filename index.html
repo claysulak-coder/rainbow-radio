@@ -65,16 +65,17 @@ footer a{color:var(--ink)}
 <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="picon" d="M7 4l14 8-14 8z"/></svg></button>
 </div>
 <main><div class="in">
-<div id="now" aria-live="polite"><div id="title">Press the sun to play</div><div id="sub">Music from Rainbow Gatherings, shuffled</div></div>
+<div id="now" aria-live="polite"><div id="title">Press the sun to play</div><div id="sub">Songs &amp; music from Rainbow Gatherings, shuffled</div></div>
 <button id="cast" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg><span id="castt">Looking for casting…</span></button>
 <div class="row"><button id="back">Back</button><button id="skip">Skip</button><button id="mix">New mix</button></div>
 <label id="volbox" hidden>TV or speaker volume<input id="vol" type="range" min="0" max="1" step="0.02"></label>
-<div class="seg"><button id="m-songs" aria-pressed="true">Mostly songs</button><button id="m-all" aria-pressed="false">Everything</button></div>
+<div class="seg" role="group" aria-label="What to shuffle"><button id="m-songs" aria-pressed="true">Songs &amp; music</button><button id="m-spoken" aria-pressed="false">Spoken word</button><button id="m-sound" aria-pressed="false">Soundscapes</button><button id="m-all" aria-pressed="false">Everything</button></div>
 <p id="note" role="status"></p>
 <button id="share">Share with friends</button>
 </div></main>
 <footer>Recordings from <a href="https://soundsfromtherainbow.org/">Sounds from the Rainbow</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, streamed from archive.org. This is a free fan-made player, not the archive's own site.</footer>
 <audio id="audio" preload="none"></audio><audio id="audio2" preload="none"></audio>
+<script src="categories.js"></script>
 <script>
 {
 const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
@@ -121,12 +122,27 @@ const STARTERS=[
 ["LeftoversIiitheMinidiscYears2006Iv","42.UnderscoreOrchestra-DarlinLoraine.mp3","Darlin' Loraine","Underscore Orchestra"],
 ["LeftoversIiitheMinidiscYears2006Iv","43.UnderscoreOrchestra-DevilSaysI.mp3","Devil Says I","Underscore Orchestra"],
 ["LeftoversIiitheMinidiscYears2006Iv","17.DoubleDose-PromisedLand.mp3","Promised Land","Double Dose"],
-["LeftoversIiitheMinidiscYears2006Iv","18.DoubleDose-SoManyBlessings.mp3","So Many Blessings","Double Dose"]];
+["LeftoversIiitheMinidiscYears2006Iv","18.DoubleDose-SoManyBlessings.mp3","So Many Blessings","Double Dose"],
+["soundsfromtherainbow2000-2025","13. Leftovers III The MiniDisc Years 2000 - 2009/10. Panama 2006/20. Ocean Waves Take 1.mp3","Ocean Waves Take 1",""],
+["soundsfromtherainbow2000-2025","22. Oregon 2017/Thunder Long Time.mp3","Thunder Long Time",""],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Verbing Field Ambience (May + Early June)/Cracklin' Campfire II.mp3","Cracklin' Campfire II",""],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Verbing Field Ambience (May + Early June)/Lake Waves II.mp3","Lake Waves II",""],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Verbing Field Ambience (May + Early June)/Night Forest III.mp3","Night Forest III",""],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Verbing Field Ambience (May + Early June)/Owl Night Lake I.mp3","Owl Night Lake I",""],
+["soundsfromtherainbow2000-2025","27. California 2024/Creek Ambient Ambiance & The Bucolic Birdsong Band.mp3","Creek Ambient Ambiance & The Bucolic Birdsong Band",""],
+["soundsfromtherainbow2000-2025","21. Vermont 2016/Granola Funk Theater/Medicine Story - Hodge the Storyteller & Thief.mp3","Hodge the Storyteller & Thief","Medicine Story"],
+["soundsfromtherainbow2000-2025","21. Vermont 2016/Story Glory/Humble Before God - Tale Of The New Mexico Double Rainbow.mp3","Tale Of The New Mexico Double Rainbow","Humble Before God"],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Granola Funk Theater/Garrick Beck - Story from the Rainbow Oracle.mp3","Story from the Rainbow Oracle","Garrick Beck"],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Benja - Poem Written En Route to Gathering.mp3","Poem Written En Route to Gathering","Benja"],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Chad Faires - Story from the 1983 Michigan Rainbow Gathering.mp3","Story from the 1983 Michigan Rainbow Gathering","Chad Faires"],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Dale - Story from a Bike Trip in Mexico.mp3","Story from a Bike Trip in Mexico","Dale"],
+["soundsfromtherainbow2000-2025","23. Wisconsin 2019/Kickapoo-Story Glory/Tom - The Tale of Getting to the 2016 Vermont Gathering.mp3","The Tale of Getting to the 2016 Vermont Gathering","Tom"]];
 const $=i=>document.getElementById(i), players=[$('audio'),$('audio2')];
 let audio=players[0]; // the other one gets the next song ready
-const starters=STARTERS.map(([i,n,t,a])=>({i,n,t,a,g:n.includes('/')?n.split('/')[0].replace(/^\d+\. /,''):'',s:0,k:1}));
+const starters=STARTERS.map(([i,n,t,a])=>({i,n,t,a,g:n.includes('/')?n.split('/')[0].replace(/^\d+\. /,''):'',s:0}));
 let tracks=starters, list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false, single=false, want=false;
-try{mode=localStorage.getItem('rr-mode')==='all'?'all':'songs'}catch{}
+const MODES={songs:'Songs & music',spoken:'Spoken word',sound:'Soundscapes',all:'Everything'};
+try{const m=localStorage.getItem('rr-mode');if(MODES[m])mode=m}catch{}
 const note=t=>$('note').textContent=t||'';
 
 // ---- song list, read live from archive.org and remembered on this phone ----
@@ -158,11 +174,10 @@ function loadTracks(){
 // The picture shown with every song.
 const COVER=new URL('art/heart-cover.jpg',location.href.split(/[?#]/)[0]).href;
 
-// The archive has no song/talk label, so this is a guess from length and words in the title.
-const TALK=/\b(opening|closing|story|stories|speech|speaks?|talk(s|ing)?|rap with|council|interview|poem|poetry|announcement|prayer|silence|soundscape|ambien(t|ce)|thunder|rain(storm)?|birds?|whip-?poor-?will|frogs?|crickets?|coyotes?|creek|river sounds?|sermon|joke|skit|rant|heckl\w*)\b/i;
-const isSong=t=>t.k||t.s>=75&&t.s<=900&&!TALK.test(t.t+' '+t.n.split('/').pop());
+// categories.js says what kind each recording is. Very short clips (under 5 seconds) only play in Everything.
+const inMode=t=>mode==='all'||kindOf(t.t,t.a)===mode&&!(t.s&&t.s<5);
 function shuffle(){
-  let a=tracks.filter(t=>mode==='all'||isSong(t));if(!a.length)a=tracks.slice();
+  let a=tracks.filter(inMode);if(!a.length)a=tracks.slice();
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   list=a;pos=0;
 }
@@ -183,7 +198,8 @@ function draw(){
     if(document.activeElement!==$('vol'))$('vol').value=player.volumeLevel;
   }else if(ctx)$('castt').textContent='Play on a TV or speaker';
   $('cast').classList.toggle('on',c);
-  $('m-songs').setAttribute('aria-pressed',mode==='songs');$('m-all').setAttribute('aria-pressed',mode==='all');
+  for(const m in MODES)$('m-'+m).setAttribute('aria-pressed',mode===m);
+  if(!list.length&&!c)show('Press the sun to play',MODES[mode]+' from Rainbow Gatherings, shuffled');
 }
 
 // ---- playing on this phone ----
@@ -327,7 +343,7 @@ function remix(){shuffle();casting()?castQueue():playHere()}
 $('mix').onclick=remix;
 const setMode=m=>{if(mode===m)return;mode=m;try{localStorage.setItem('rr-mode',m)}catch{}
   const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)for(const p of players){p.removeAttribute('src');delete p.dataset.u}draw();if(going)remix()};
-$('m-songs').onclick=()=>setMode('songs');$('m-all').onclick=()=>setMode('all');
+for(const m in MODES)$('m-'+m).onclick=()=>setMode(m);
 $('share').onclick=async()=>{const u=location.href.split(/[?#]/)[0];
   try{if(navigator.share)return await navigator.share({title:'Rainbow Radio',url:u});await navigator.clipboard.writeText(u);note('Link copied.')}
   catch(e){if(e.name!=='AbortError')note('Copy this link: '+u)}};
