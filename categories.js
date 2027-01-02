@@ -102,6 +102,10 @@ eva | joseph
 pat & the squirrel
 a love strategy
 some words for rainbow
+penny, audra, and sadie
+lemonade stand at a california
+dark when night
+light | river
 song (giving thanks to the creator)
 excerpt from the mysticism
 oneness with a live oak tree
@@ -144,6 +148,10 @@ eating sticky buns from lovin
 chopping + who needs cream
 tongue is a rudderless ship
 preppin' food
+percolating coffee
+from behind the oven
+the water wheel & robbin
+two dogs knock over a tray
 the walker`};
 const PEOPLE={
 spoken:`the moist hecklers
@@ -255,7 +263,7 @@ function kindOf(title,artist){
   if(m&&(m.a||m.t.length>11||m.t===t))return m.k;
   const p=people.find(p=>p.open?a.startsWith(p.a):a===p.a);if(p)return p.k;
   const noOne=!a||a===t; // field recordings have no performer
-  if(noOne&&!/^(two|three|some|abc)\b/.test(t))return'sound';
+  if(noOne&&!/^(some|abc)\b/.test(t))return'sound';
   return SPOKEN.test(t)?'spoken':'songs';
 }
 if(typeof module!=='undefined')module.exports={kindOf};
