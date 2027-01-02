@@ -200,7 +200,7 @@ function loadTracks(){
 }
 
 // The picture shown with every song.
-const COVER=new URL('art/heart-cover.jpg',location.href.split(/[?#]/)[0]).href;
+const COVER=new URL('art/heart-cover.jpg?2',location.href.split(/[?#]/)[0]).href;
 
 // categories.js says what kind each recording is. Very short clips (under 5 seconds) only play in Everything.
 const inMode=t=>mode==='all'||kindOf(t.t,t.a)===mode&&!(t.s&&t.s<5);
