@@ -40,10 +40,19 @@ main{flex:1;background:var(--hill);padding:18px 16px 24px}
 .row button,.seg button,#share{min-height:52px;border:2px solid #3d615b;border-radius:16px;background:none;font-weight:700}
 #cast{min-height:66px;border:0;border-radius:20px;background:#ff6b4a;color:#2b0a02;font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:8px 16px}
 #cast svg{width:30px;flex:none;fill:currentColor}
+#full{min-height:52px;border:0;border-radius:16px;background:var(--sun);color:var(--sunink);font-weight:800}
 #cast.on{background:#7ed6a5;color:#06281a}
 #cast:disabled{background:#35534e;color:var(--soft);cursor:default}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #m-all{grid-column:1/-1}
+.seg button:disabled{opacity:.38;cursor:default}
+select{font:inherit;font-weight:700;color:var(--ink);background:var(--ground);width:100%;min-height:52px;border:2px solid #3d615b;border-radius:16px;padding:0 14px;cursor:pointer}
+select:disabled{opacity:.6;cursor:default}
+#obox{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);font-weight:700;cursor:pointer}
+#order{appearance:none;flex:none;width:52px;height:30px;margin:0;border-radius:15px;background:#3d615b;position:relative;cursor:pointer}
+#order::before{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--ink)}
+#order:checked{background:var(--sun)}
+#order:checked::before{left:26px;background:var(--sunink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#12312f;border-color:var(--ink)}
 label{display:grid;gap:4px;color:var(--soft)}
 input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
@@ -70,13 +79,16 @@ footer a{color:var(--ink)}
 <button id="cast" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg><span id="castt">Looking for casting…</span></button>
 <div class="row"><button id="back">Back</button><button id="skip">Skip</button><button id="mix">New mix</button></div>
 <label id="volbox" hidden>TV or speaker volume<input id="vol" type="range" min="0" max="1" step="0.02"></label>
+<label id="gbox">Gathering<select id="gather" disabled><option value="">All gatherings</option></select></label>
+<label id="obox" hidden><input id="order" type="checkbox" role="switch">Play in order</label>
+<button id="full" hidden>Shuffle all gatherings</button>
 <div class="seg" role="group" aria-label="What to shuffle"><button id="m-songs" aria-pressed="true">Songs &amp; music</button><button id="m-spoken" aria-pressed="false">Spoken word</button><button id="m-sound" aria-pressed="false">Soundscapes</button><button id="m-show" aria-pressed="false">Radio shows</button><button id="m-all" aria-pressed="false">Everything</button></div>
 <p id="note" role="status"></p>
 <button id="share">Share with friends</button>
 </div></main>
 <footer>Recordings from <a href="https://soundsfromtherainbow.org/">Sounds from the Rainbow</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, streamed from archive.org. This is a free fan-made player, not the archive's own site.</footer>
 <audio id="audio" preload="none"></audio><audio id="audio2" preload="none"></audio>
-<script src="categories.js?f67580"></script>
+<script src="categories.js?f27fb4"></script>
 <script>
 {
 const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-2';
@@ -85,6 +97,7 @@ const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-2';
 // Everyone else gets Google's plain player until the full-screen one is seen working on a TV.
 const CAST_APP=location.search==='?full'?'5D6D7158':'';
 const QUEUE=40; // songs handed to the TV or speaker at once; it then repeats them by itself
+const MORE=200; // a picked gathering gets this many, so the TV can move on to the next one by itself
 // Songs that play straight away while the full list (several MB) downloads from archive.org.
 // Each is [archive.org item, file, title, artist].
 const STARTERS=[
@@ -143,6 +156,8 @@ const STARTERS=[
 const $=i=>document.getElementById(i), players=[$('audio'),$('audio2')];
 let audio=players[0]; // the other one gets the next song ready
 const starters=STARTERS.map(([i,n,t,a])=>({i,n,t,a,g:n.includes('/')?n.split('/')[0].replace(/^\d+\. /,''):'',s:0}));
+const place=l=>{for(const t of l)t.y=kindOf(t.t,t.a)==='show'?'':gatheringOf(t.n,t.g,t.t);return l};
+let gather='', inOrder=false, gathers=[];
 let tracks=starters, list=[], pos=-1, fails=0, mode='songs', ctx=null, player=null, ctl=null, wantCast=false, loadingCast=false, single=false, want=false;
 const MODES={songs:'Songs & music',spoken:'Spoken word',sound:'Soundscapes',show:'Radio shows',all:'Everything'};
 try{const m=localStorage.getItem('rr-mode');if(MODES[m])mode=m}catch{}
@@ -170,10 +185,18 @@ async function fetchTracks(){
   try{localStorage.setItem(KEY,JSON.stringify(t))}catch{}
   return t;
 }
+// Fill the gathering menu. gathers is oldest first, in the archive's own order; the menu shows newest first.
+function useList(l){
+  tracks=place(l);const n={};
+  for(const t of tracks)if(t.y){const o=n[t.y]||(n[t.y]={name:t.y,year:+/20\d\d/.exec(t.y)[0],c:0,at:99});o.c++;if(t.n.includes('/')&&!isLeftover(t.n))o.at=Math.min(o.at,parseInt(t.n)||99)}
+  gathers=Object.values(n).sort((a,b)=>a.year-b.year||a.at-b.at);
+  $('gather').replaceChildren(new Option('All gatherings',''),...gathers.slice().reverse().map(o=>new Option(o.name+' ('+o.c+')',o.name)));
+  $('gather').disabled=false;draw();
+}
 function loadTracks(){
   try{localStorage.removeItem('rr-tracks-1')}catch{}
-  try{const old=JSON.parse(localStorage.getItem(KEY));if(old?.length)tracks=old}catch{}
-  fetchTracks().then(t=>tracks=t).catch(()=>{}); // the starters or the remembered list still play
+  try{const old=JSON.parse(localStorage.getItem(KEY));if(old?.length)useList(old)}catch{}
+  fetchTracks().then(useList).catch(()=>{}); // the starters or the remembered list still play
 }
 
 // The picture shown with every song.
@@ -181,9 +204,17 @@ const COVER=new URL('art/heart-cover.jpg',location.href.split(/[?#]/)[0]).href;
 
 // categories.js says what kind each recording is. Very short clips (under 5 seconds) only play in Everything.
 const inMode=t=>mode==='all'||kindOf(t.t,t.a)===mode&&!(t.s&&t.s<5);
+const mixed=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// The archive's own order, with the 'Leftovers' collections after the main ones.
+const archiveOrder=(x,y)=>isLeftover(x.n)-isLeftover(y.n)||x.n.localeCompare(y.n,'en',{numeric:true});
+const has=(g,m)=>tracks.some(t=>(!g||t.y===g)&&(m==='all'||kindOf(t.t,t.a)===m));
 function shuffle(){
-  let a=tracks.filter(inMode);if(!a.length)a=tracks.slice();
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  const fit=tracks.filter(inMode);let a;
+  if(gather){ // this gathering first, then the ones that came after it, and around again
+    const at=gathers.findIndex(o=>o.name===gather);
+    a=[...gathers.slice(at),...gathers.slice(0,at)].flatMap(o=>{const l=fit.filter(t=>t.y===o.name);return inOrder?l.sort(archiveOrder):mixed(l)});
+  }else a=mixed(fit);
+  if(!a.length)a=mixed(tracks.slice());
   if(mode==='show'){ // keep Side A and Side B of a show together, in order
     const part=t=>t.t.split(', Side')[0],parts=[...new Set(a.map(part))];
     a=parts.flatMap(p=>a.filter(t=>part(t)===p).sort((x,y)=>x.t<y.t?-1:1));
@@ -208,7 +239,11 @@ function draw(){
   }else if(ctx)$('castt').textContent='Play on a TV or speaker';
   $('cast').classList.toggle('on',c);
   for(const m in MODES)$('m-'+m).setAttribute('aria-pressed',mode===m);
-  if(!list.length&&!c)show('Press the sun to play',MODES[mode]+' from Rainbow Gatherings, shuffled');
+  if(gather&&list[pos]?.y)gather=list[pos].y; // the menu follows along when one gathering ends and the next begins
+  for(const m in MODES)$('m-'+m).disabled=!!gather&&!has(gather,m);
+  $('gather').value=gather;$('obox').hidden=$('full').hidden=!gather;$('order').checked=inOrder;
+  $('mix').textContent=gather&&inOrder?'Start over':'New mix';
+  if(!list.length&&!c)show('Press the sun to play',MODES[mode]+' from '+(gather||'Rainbow Gatherings')+(gather&&inOrder?', in order':', shuffled'));
 }
 
 // ---- playing on this phone ----
@@ -278,8 +313,19 @@ async function addRest(ses){
   const items=[];for(let i=1;i<Math.min(QUEUE,list.length);i++){const x=new M.QueueItem(info(list[(pos+i)%list.length]));x.autoplay=true;items.push(x)}
   try{await within(new Promise((ok,no)=>m.queueInsertItems(new M.QueueInsertItemsRequest(items),ok,no)),10000);return true}catch{return false}
 }
+// A picked gathering can be longer than one list, so send the songs after it in small batches.
+async function addMore(ses,from){
+  const M=chrome.cast.media,mine=round;
+  for(let n=from+QUEUE;n<Math.min(from+MORE,list.length);n+=QUEUE){
+    const m=ses.getMediaSession();if(mine!==round||!m||!M.QueueInsertItemsRequest)return;
+    const items=list.slice(n,Math.min(n+QUEUE,from+MORE)).map(t=>{const x=new M.QueueItem(info(t));x.autoplay=true;return x});
+    try{await within(new Promise((ok,no)=>m.queueInsertItems(new M.QueueInsertItemsRequest(items),ok,no)),10000)}catch{return}
+  }
+}
+let again=false,round=0;
 async function castQueue(){
-  if(loadingCast)return;loadingCast=true;want=false;
+  if(loadingCast){again=true;return} // a new choice while the last one is still loading
+  loadingCast=true;want=false;round++;
   const why=e=>String(e?.code||e?.message||e);let a='';
   try{
     note('Sending the music over…');
@@ -291,10 +337,11 @@ async function castQueue(){
     catch(e){a=why(e);note('Trying another way…');single=true;
       for(let n=0;;n++){try{await sendOne(ses);break}catch(e2){if(n>=2)throw Error(a+', '+why(e2));pos=(pos+1)%list.length}}}
     if(single)single=!await addRest(ses);
+    else if(gather)addMore(ses,pos);
     want=true;idle=busy=0;
     note(single?'Keep this page open so the next song can start.':'You can lock your phone or close this page. The music keeps going.');
   }catch(e){note("The TV or speaker didn't start the music ("+why(e)+'). Try New mix.')}
-  finally{loadingCast=false;draw()}
+  finally{loadingCast=false;draw();if(again){again=false;if(casting())castQueue()}}
 }
 let moving=false,idle=0,busy=0;
 async function castStep(d){
@@ -350,8 +397,19 @@ $('play').onclick=async()=>{
 $('skip').onclick=()=>move(1);$('back').onclick=()=>move(-1);
 function remix(){shuffle();casting()?castQueue():playHere()}
 $('mix').onclick=remix;
-const setMode=m=>{if(mode===m)return;mode=m;try{localStorage.setItem('rr-mode',m)}catch{}
-  const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)for(const p of players){p.removeAttribute('src');delete p.dataset.u}draw();if(going)remix()};
+// Turn the gathering pick off, keep the category, and start playing from all gatherings.
+$('full').onclick=()=>{gather='';inOrder=false;remix()};
+const setMode=m=>{if(mode===m)return;mode=m;try{localStorage.setItem('rr-mode',m)}catch{}restart()};
+function restart(){
+  const going=casting()?player.isMediaLoaded:!audio.paused;list=[];if(!going)for(const p of players){p.removeAttribute('src');delete p.dataset.u}draw();if(going)remix()}
+$('gather').onchange=e=>{gather=e.target.value;if(!gather)inOrder=false;
+  if(gather&&!has(gather,mode))mode=has(gather,'songs')?'songs':'all';
+  restart()};
+// Changing the order keeps the current song and only changes what follows.
+$('order').onchange=e=>{inOrder=e.target.checked;const now=list[pos];if(!now)return draw();
+  shuffle();const i=list.indexOf(now);if(i>0){if(inOrder)pos=i;else{list.splice(i,1);list.unshift(now)}}
+  for(const p of players)if(p!==audio){p.removeAttribute('src');delete p.dataset.u}
+  draw();if(casting()&&player.isMediaLoaded)castQueue()};
 for(const m in MODES)$('m-'+m).onclick=()=>setMode(m);
 $('share').onclick=async()=>{const u=location.href.split(/[?#]/)[0];
   try{if(navigator.share)return await navigator.share({title:'Rainbow Radio',url:u});await navigator.clipboard.writeText(u);note('Link copied.')}

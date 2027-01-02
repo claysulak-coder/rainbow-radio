@@ -272,4 +272,19 @@ function kindOf(title,artist){
   if(noOne&&!/^(some|abc)\b/.test(t))return'sound';
   return SPOKEN.test(t)?'spoken':'songs';
 }
-if(typeof module!=='undefined')module.exports={kindOf,showTitle};
+// Which gathering a recording is from, such as 'Vermont 2016'. Mixed 'Leftovers' say it in short form, such as CO2006.
+const SHORT={MNT:'Montana',ID:'Idaho',MI:'Michigan',UT:'Utah',CA:'California',MEX:'Mexico',WV:'West Virginia',CO:'Colorado',WY:'Wyoming',NM:'New Mexico',NZ:'New Zealand',PA:'Pennsylvania'};
+function gatheringOf(file,album,title){
+  const tidy=(name,year)=>(name=name.replace(/\s*\(.*?\)/,'').trim())+' '+(name==='New Zealand'?'2009-10':year);
+  for(const d of file.split('/').slice(0,-1).reverse()){
+    const m=/^\d+[.-]\s*([A-Za-z][A-Za-z() ]*?)\s+(20\d\d)\b/.exec(d),y=/^(20\d\d) ([A-Za-z ]+)$/.exec(d);
+    if(m&&!/leftovers/i.test(m[1]))return tidy(m[1],m[2]);
+    if(y)return tidy(y[2],y[1]);
+  }
+  const c=/\b(MNT|ID|MI|UT|CA|MEX|WV|CO|WY|NM|NZ|PA) ?(20\d\d)/.exec(title+' '+file);
+  if(c)return tidy(SHORT[c[1]],c[2]);
+  const a=/^([A-Za-z][A-Za-z() ]*?)\s+(20\d\d)\b/.exec(album||'');
+  return a&&!/leftovers|muddy/i.test(a[1])?tidy(a[1],a[2]):'';
+}
+const isLeftover=file=>/leftovers/i.test(file);
+if(typeof module!=='undefined')module.exports={kindOf,showTitle,gatheringOf};
