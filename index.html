@@ -79,8 +79,9 @@ footer a{color:var(--ink)}
 {
 const ITEM='soundsfromtherainbow2000-2025', KEY='rr-tracks-1';
 // Google Cast application ID for receiver.html (the full-screen TV picture).
-// Opening the page with ?plain on the end uses Google's plain player instead.
-const CAST_APP=location.search==='?plain'?'':'5D6D7158';
+// Opening the page with ?full on the end uses the full-screen TV picture (receiver.html).
+// Everyone else gets Google's plain player until the full-screen one is seen working on a TV.
+const CAST_APP=location.search==='?full'?'5D6D7158':'';
 const QUEUE=40; // songs handed to the TV or speaker at once; it then repeats them by itself
 // Songs that play straight away while the full list (several MB) downloads from archive.org.
 // Each is [archive.org item, file, title, artist].
